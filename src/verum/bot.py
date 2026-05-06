@@ -1,3 +1,12 @@
+"""
+Slack Socket Mode bot.
+
+DM the bot with any request to kick off the full pipeline:
+  Planner → Coder → Reviewer
+
+After the Reviewer opens a PR, merge it on GitHub — the PR watcher will
+automatically trigger the Docs agent.
+"""
 import os
 import threading
 
@@ -6,8 +15,6 @@ load_dotenv()
 
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
-
-from verum.main import VERUM_CONTEXT
 
 app = App(token=os.environ["SLACK_BOT_TOKEN"])
 
@@ -20,63 +27,19 @@ def handle_dm(event, say):
     if not text:
         return
 
-    parts = text.lower().split()
-    if parts[0] in ("approve", "/approve") and len(parts) >= 2:
-        job_id = parts[1]
-        say(f"Approving job `{job_id}`... running finalize now.")
-        threading.Thread(target=_run_approve, args=(job_id, say), daemon=True).start()
-    else:
-        say("Got it — analyzing and creating tasks in Notion...")
-        threading.Thread(target=_run_intake, args=(text,), daemon=True).start()
+    say(f"Got it! Starting the pipeline for: _{text}_\nI'll post updates in Slack as each step completes.")
+    threading.Thread(target=_run_pipeline, args=(text,), daemon=True).start()
 
 
-def _run_intake(problem: str):
-    from verum.crews.intake.intake_crew import IntakeCrew
-    IntakeCrew().crew().kickoff(inputs={
-        "problem_description": problem,
-        "company_description": VERUM_CONTEXT,
+def _run_pipeline(request: str):
+    import os
+    from verum.crews.pipeline.pipeline_crew import PipelineCrew
+    PipelineCrew().crew().kickoff(inputs={
+        "request": request,
+        "repo_path": os.getenv("TARGET_REPO_PATH", ""),
+        "plan_output": "",
+        "code_output": "",
     })
-
-
-def _run_approve(job_id: str, say):
-    from supabase import create_client
-    from verum.crews.finalize.finalize_crew import FinalizeCrew
-
-    client = create_client(
-        os.environ["SUPABASE_URL"],
-        os.environ["SUPABASE_SERVICE_ROLE_KEY"],
-    )
-
-    result = (
-        client.table("agent_jobs")
-        .select("*")
-        .eq("payload->>job_id", job_id)
-        .eq("job_type", "awaiting_approval")
-        .eq("status", "pending")
-        .execute()
-    )
-    jobs = result.data or []
-
-    if not jobs:
-        say(f"No pending job found with ID `{job_id}`.")
-        return
-
-    job = jobs[0]
-    client.table("agent_jobs").update({"job_type": "approved"}).eq("id", job["id"]).execute()
-
-    payload = job.get("payload", {})
-    context = (
-        f"Notion Task ID: {payload.get('notion_task_id', 'unknown')}\n"
-        f"{payload.get('implementation_context', 'No context stored.')}"
-    )
-
-    FinalizeCrew().crew().kickoff(inputs={
-        "implementation_context": context,
-        "company_description": VERUM_CONTEXT,
-    })
-
-    client.table("agent_jobs").update({"status": "processed"}).eq("id", job["id"]).execute()
-    say(f"Job `{job_id}` finalized.")
 
 
 def run_bot():

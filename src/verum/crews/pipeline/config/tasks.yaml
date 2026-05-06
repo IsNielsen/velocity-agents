@@ -1,0 +1,82 @@
+plan_task:
+  description: >
+    A user has sent this request: "{request}"
+
+    Your job:
+    1. Identify what needs to be built or changed in the codebase.
+    2. Break it into 2-5 concrete engineering tasks, each with a clear title and priority
+       (High / Medium / Low).
+    3. Call notion_add_task_typed for each task to add it to the Notion backlog.
+    4. Call slack_notifier with a brief summary: list the tasks you just created and
+       confirm that the pipeline is starting.
+
+    Output a numbered list of the tasks you created, each with its Notion ID.
+  expected_output: >
+    Numbered list of created Notion tasks:
+    1. [Notion ID] Task title (Priority: High)
+    2. [Notion ID] Task title (Priority: Medium)
+    ...
+
+code_task:
+  description: >
+    The Planner just created these Notion tasks: {plan_output}
+
+    Your job:
+    1. Call notion_read_tasks with status="Pending" to confirm the tasks and get their IDs.
+    2. Use FileReadTool to read the relevant existing files in the repo at {repo_path}.
+       Read widely — understand the codebase structure before touching anything.
+    3. Implement all the changes needed. Write complete, working code.
+    4. Call github_commit_files to commit every changed file to a new branch named
+       "agent/{short-slug-of-feature}". Use a clear commit message.
+    5. Update each Notion task status to "In progress" using notion_update_status.
+
+    Output: the branch name and a list of every file you changed with a one-line summary
+    of the change.
+  expected_output: >
+    Branch: agent/feature-slug
+    Changed files:
+    - src/example.py: Added X function to handle Y
+    - tests/test_example.py: Added unit tests for X
+
+review_task:
+  description: >
+    The Coder just pushed these changes: {code_output}
+
+    Your job:
+    1. Call github_read_diff with the branch name from the Coder's output to see all changes.
+    2. Review the diff carefully. Check for:
+       - Correctness: does it do what was planned?
+       - Security: any injection vectors, exposed secrets, unsafe operations?
+       - Quality: clear naming, no dead code, no TODOs left in?
+    3. If the code passes review:
+       - Call github_create_pr to open a PR from that branch to main.
+       - Call slack_notifier to post the PR URL and a 2-3 sentence review summary.
+    4. If the code does NOT pass review:
+       - Output specific, actionable change requests. Do NOT open a PR.
+
+    Output: PR URL (if approved) or list of required changes (if rejected).
+  expected_output: >
+    PR approved and opened: https://github.com/owner/repo/pull/123
+    Review summary: [2-3 sentences on what was built and verified]
+
+docs_task:
+  description: >
+    A PR has been merged. Here are the details: {pr_context}
+
+    Your job:
+    1. Call github_read_diff with the PR number to understand exactly what changed.
+    2. Write documentation for the changes:
+       - Call read_docs first to check if a doc for this feature already exists.
+       - Call write_docs to create or update the relevant markdown file.
+       - Docs should include: what changed, why, how to use it (with examples if relevant).
+    3. Call notion_update_status for each related Notion task ID to mark them "Done".
+    4. Call slack_notifier with a 3-line summary:
+       - What shipped (feature name + PR link)
+       - Where the docs are
+       - Any follow-up tasks worth noting
+
+    Output: path to the docs file written, list of Notion tasks marked Done.
+  expected_output: >
+    Docs written: docs/features/feature-name.md
+    Notion tasks marked Done: [list of IDs]
+    Slack summary sent.

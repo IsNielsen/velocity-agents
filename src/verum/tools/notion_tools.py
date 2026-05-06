@@ -2,8 +2,14 @@ import os
 import requests
 from crewai.tools import tool
 
-NOTION_DB_ID = "c1768e35-f39f-82a4-856a-01b8d21d8cea"
 NOTION_BASE = "https://api.notion.com/v1"
+
+
+def _db_id() -> str:
+    db_id = os.getenv("NOTION_DATABASE_ID", "")
+    if not db_id:
+        raise RuntimeError("NOTION_DATABASE_ID not set in .env.")
+    return db_id
 
 
 def _headers() -> dict:
@@ -25,7 +31,7 @@ def notion_read_tasks(status: str) -> str:
     Returns each task's ID, title, and priority, sorted by priority descending.
     """
     resp = requests.post(
-        f"{NOTION_BASE}/databases/{NOTION_DB_ID}/query",
+        f"{NOTION_BASE}/databases/{_db_id()}/query",
         headers=_headers(),
         json={
             "filter": {"property": "Status", "status": {"equals": status}},
@@ -82,7 +88,7 @@ def notion_add_task(title: str, priority: str = "Medium") -> str:
         f"{NOTION_BASE}/pages",
         headers=_headers(),
         json={
-            "parent": {"database_id": NOTION_DB_ID},
+            "parent": {"database_id": _db_id()},
             "properties": {
                 "Project name": {"title": [{"text": {"content": title}}]},
                 "Status": {"status": {"name": "Pending"}},
@@ -109,7 +115,7 @@ def notion_add_task_typed(title: str, priority: str = "Medium", task_type: str =
         f"{NOTION_BASE}/pages",
         headers=_headers(),
         json={
-            "parent": {"database_id": NOTION_DB_ID},
+            "parent": {"database_id": _db_id()},
             "properties": {
                 "Project name": {"title": [{"text": {"content": title}}]},
                 "Status": {"status": {"name": "Pending"}},
