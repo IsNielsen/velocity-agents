@@ -1,0 +1,19 @@
+sales_research_task:
+  description: >
+    Search for fintech startups currently facing identity fraud or 
+    chargeback challenges as of {datetime}. Detail their estimated losses 
+    and draft a Mark Cuban-style pitch for Verum.
+  expected_output: >
+    A list of 10 prospects with their specific 'fraud bleed' and pitch.
+
+slack_strategy_task:
+  description: >
+    Review the CRO's findings. Pick the top 2 targets where Verum provides 
+    the easiest technical win. Use the SlackWebhookTool to message the founder 
+    using this exact format:
+    * *Target:* [Company Name]
+    * *The Bleed:* [Why they are losing money]
+    * *The Fix:* [Technical integration steps]
+    * *Next Action:* [Specific step for Isaac]
+  expected_output: >
+    Use the slack_notifier tool to message the founder for the top 2 targets.

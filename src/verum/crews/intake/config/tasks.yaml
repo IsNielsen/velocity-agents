@@ -1,0 +1,31 @@
+intake_task:
+  agent: intake_analyst
+  description: >
+    A user has submitted the following problem:
+    "{problem_description}"
+
+    Your job:
+    1. Classify the problem:
+       - "Engineering" if it involves building, fixing, testing, deploying, or
+         changing anything technical in the Verum product.
+       - "Sales" if it involves finding prospects, researching leads, writing
+         pitches, or growing pipeline for Verum.
+    2. Break the problem into 2-5 concrete tasks. Each task must:
+       - Be actionable by a single agent in one session.
+       - Have a specific title (e.g. "Add rate limiting middleware to /vouch/challenge"
+         not "fix rate limiting").
+       - Have a priority: High (blocks revenue or security), Medium (feature
+         work), Low (nice-to-have).
+    3. For each task, call notion_add_task_typed with:
+       - title: the specific task title
+       - priority: High, Medium, or Low
+       - task_type: "Engineering" or "Sales" (use the same classification for
+         all tasks from this problem unless clearly mixed)
+    4. After all tasks are created, output a summary listing what was added.
+
+    Company context: {company_description}
+  expected_output: >
+    A bulleted list of tasks created:
+    - Task title | Type | Priority | Notion ID
+    Followed by one sentence explaining the classification decision.
+  output_file: output/intake_result.md

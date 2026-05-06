@@ -1,0 +1,25 @@
+write_docs_task:
+  agent: docs_agent
+  description: >
+    The following implementation was approved by the founder:
+    {implementation_context}
+
+    Your tasks in order:
+    1. Use read_docs to check if a relevant doc already exists for the feature.
+    2. Use write_docs to create or update documentation covering:
+       - What the feature does (1 concise paragraph)
+       - New or modified API endpoints with full request/response JSON examples
+       - Integration steps for fintech partners (numbered list)
+       - Any environment variables or config required
+       Save the file as 'api/<feature-name>.md' or 'guides/<feature-name>.md'.
+    3. Call notion_update_status with the Notion task ID from the context and
+       status "Done".
+    4. Call slack_notifier with a 3-line summary:
+       Line 1: What shipped (feature name + PR link)
+       Line 2: Docs location (e.g. /verum/docs/api/vouch-challenge.md)
+       Line 3: Any follow-up Notion tasks created (or "None")
+  expected_output: >
+    Confirmation that:
+    - Docs were written (filename and path)
+    - Notion task was marked Done
+    - Slack summary was sent
